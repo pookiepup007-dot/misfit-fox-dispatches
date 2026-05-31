@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Misfit Fox — Dispatches Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: #0a0a0a;
+    color: #e8e4dc;
+    font-family: 'Georgia', serif;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .header h1 {
+    font-size: 1.1rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #7a5c8a;
+    font-weight: normal;
+    margin-bottom: 0.5rem;
+  }
+
+  .header p {
+    font-size: 0.8rem;
+    color: #555;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .api-section {
+    margin-bottom: 2rem;
+  }
+
+  .api-section label {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 0.5rem;
+  }
+
+  .api-row {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  input[type="password"], input[type="text"] {
+    flex: 1;
+    background: #111;
+    border: 1px solid #222;
+    color: #e8e4dc;
+    padding: 0.75rem 1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus {
+    border-color: #7a5c8a;
+  }
+
+  .btn {
+    background: transparent;
+    border: 1px solid #7a5c8a;
+    color: #7a5c8a;
+    padding: 0.75rem 1.5rem;
+    font-family: 'Georgia', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: #7a5c8a;
+    color: #0a0a0a;
+  }
+
+  .btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .btn-generate {
+    width: 100%;
+    padding: 1rem;
+    font-size: 0.9rem;
+    margin-top: 1.5rem;
+    border-color: #4a7a5c;
+    color: #4a7a5c;
+  }
+
+  .btn-generate:hover:not(:disabled) {
+    background: #4a7a5c;
+    color: #0a0a0a;
+  }
+
+  .status {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+    min-height: 1rem;
+  }
+
+  .status.error { color: #8a3a3a; }
+  .status.loading { color: #7a5c8a; }
+  .status.success { color: #4a7a5c; }
+
+  .output-section {
+    margin-top: 3rem;
+    display: none;
+  }
+
+  .output-section.visible {
+    display: block;
+  }
+
+  .output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  .output-header span {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #444;
+  }
+
+  .slides-grid {
+    display: grid;
+    gap: 1px;
+    background: #1a1a1a;
+    margin-bottom: 2rem;
+  }
+
+  .slide {
+    background: #0f0f0f;
+    padding: 1.75rem;
+    position: relative;
+  }
+
+  .slide-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #333;
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .slide-num {
+    width: 22px;
+    height: 22px;
+    border: 1px solid #222;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    color: #333;
+    font-family: 'Courier New', monospace;
+  }
+
+  .slide-content {
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: #c8c4bc;
+  }
+
+  .slide.hook .slide-content {
+    font-size: 1.3rem;
+    line-height: 1.5;
+    color: #e8e4dc;
+    font-style: italic;
+  }
+
+  .slide.signoff .slide-content {
+    font-size: 0.95rem;
+    color: #666;
+    font-style: italic;
+  }
+
+  .slide.cta .slide-content {
+    font-size: 0.9rem;
+    color: #7a5c8a;
+  }
+
+  .slide-copy-btn {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: transparent;
+    border: 1px solid #222;
+    color: #333;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Georgia', serif;
+  }
+
+  .slide-copy-btn:hover {
+    border-color: #444;
+    color: #888;
+  }
+
+  .slide-copy-btn.copied {
+    border-color: #4a7a5c;
+    color: #4a7a5c;
+  }
+
+  .caption-section {
+    background: #0f0f0f;
+    border: 1px solid #1a1a1a;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .caption-header {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #333;
+    margin-bottom: 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .caption-text {
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: #888;
+    white-space: pre-wrap;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .actions .btn {
+    flex: 1;
+  }
+
+  .loading-overlay {
+    display: none;
+    text-align: center;
+    padding: 3rem;
+    color: #333;
+  }
+
+  .loading-overlay.visible {
+    display: block;
+  }
+
+  .loading-text {
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid #1a1a1a;
+    margin: 2rem 0;
+  }
+
+  .topic-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .topic-section label {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 0.75rem;
+  }
+
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .topic-pill {
+    background: transparent;
+    border: 1px solid #222;
+    color: #444;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Georgia', serif;
+    letter-spacing: 0.05em;
+  }
+
+  .topic-pill:hover {
+    border-color: #7a5c8a;
+    color: #7a5c8a;
+  }
+
+  .topic-pill.active {
+    border-color: #7a5c8a;
+    background: #7a5c8a15;
+    color: #9a7caa;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>Misfit Fox</h1>
+    <p>Dispatches Generator</p>
+  </div>
+
+  <div class="api-section">
+    <label>Google AI Studio API Key</label>
+    <div class="api-row">
+      <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off" />
+      <button class="btn" onclick="toggleKey()">Show</button>
+    </div>
+    <div class="status" id="keyStatus"></div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="topic-section">
+    <label>Focus — optional, or let it choose</label>
+    <div class="topics">
+      <button class="topic-pill" onclick="toggleTopic(this, 'knowing things before they happen')">knowing before it happens</button>
+      <button class="topic-pill" onclick="toggleTopic(this, 'feeling other people\'s emotions as your own')">absorbing others' emotions</button>
+      <button class="topic-pill" onclick="toggleTopic(this, 'the exhaustion of being perceptive')">perceptive exhaustion</button>
+      <button class="topic-pill" onclick="toggleTopic(this, 'the loneliness of seeing patterns nobody else sees')">pattern loneliness</button>
+      <button class="topic-pill" onclick="toggleTopic(this, 'trusting yourself after years of not')">rebuilding self-trust</button>
+      <button class="topic-pill" onclick="toggleTopic(this, 'the specific grief of outgrowing people')">outgrowing people</button>
+      <button class="topic-pill" onclick="toggleTopic(this, 'being too intense for most rooms')">too much for rooms</button>
+      <button class="topic-pill" onclick="toggleTopic(this, 'the strange comfort of darkness')">comfort in darkness</button>
+      <button class="topic-pill" onclick="toggleTopic(this, 'finally having language for something you always felt')">finally having language</button>
+    </div>
+  </div>
+
+  <button class="btn btn-generate" id="generateBtn" onclick="generate()">
+    Transmit
+  </button>
+
+  <div class="status" id="genStatus"></div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-text">Opening the frequency...</div>
+  </div>
+
+  <div class="output-section" id="output">
+
+    <div class="output-header">
+      <span>Dispatch</span>
+      <span id="outputMeta"></span>
+    </div>
+
+    <div class="slides-grid" id="slidesGrid"></div>
+
+    <div class="caption-section">
+      <div class="caption-header">
+        <span>Post caption</span>
+        <button class="btn" onclick="copyCaption()" id="captionCopyBtn">Copy</button>
+      </div>
+      <div class="caption-text" id="captionText"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="generate()">Generate another</button>
+      <button class="btn" onclick="copyAll()">Copy all slides</button>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+let selectedTopic = null;
+let currentData = null;
+let showingKey = false;
+
+function toggleKey() {
+  const input = document.getElementById('apiKey');
+  const btn = event.target;
+  showingKey = !showingKey;
+  input.type = showingKey ? 'text' : 'password';
+  btn.textContent = showingKey ? 'Hide' : 'Show';
+}
+
+function toggleTopic(el, topic) {
+  const pills = document.querySelectorAll('.topic-pill');
+  if (selectedTopic === topic) {
+    selectedTopic = null;
+    el.classList.remove('active');
+  } else {
+    pills.forEach(p => p.classList.remove('active'));
+    selectedTopic = topic;
+    el.classList.add('active');
+  }
+}
+
+const PROMPT = (topic) => `You are the voice of Misfit Fox — a dark editorial spiritual brand for overthinkers, neurodivergent seekers, and people who have always known something was real about all of this but could never find anyone talking about it the way their brain actually works.
+
+You write a recurring carousel series called Dispatches.
+
+The tone is deadpan, poetic, and completely certain. You never explain yourself. You never qualify. You state experiences as fact because your audience already lives in them. You are not introducing them to a new world — you are confirming they already inhabit it.
+
+Think: a transmission from somewhere just slightly outside consensus reality, reported on as if completely mundane. No drama. No performance. Just the signal.
+
+${topic ? `Today's dispatch is about: ${topic}` : 'Choose one interior experience from this list: knowing things before they happen, feeling other people\'s emotions as your own, the exhaustion of being perceptive, the loneliness of seeing patterns nobody else sees, trusting yourself after years of not, the specific grief of outgrowing people, being too intense for most rooms, the strange comfort of darkness, finally having language for something you always felt.'}
+
+Produce one complete Dispatch carousel as raw JSON only. No markdown. No explanation. No backticks. Just the JSON object.
+
+SLIDE STRUCTURE:
+
+slide_1 — The Hook Statement. One or two lines. Big. Certain. Reads like a transmission mid-sentence. Makes the reader feel seen before they even process what they read. This is the reason they swipe. No preamble. No setup. Just the thing itself.
+
+slide_2 — First Observation. Expand slightly on the feeling named in slide_1. Still short. Still certain. One or two sentences. Describing, not explaining. The way you describe weather.
+
+slide_3 — Second Observation. One layer deeper. More specific. The kind of specific that makes someone feel like you read their journal. Still deadpan. Still short.
+
+slide_4 — The Turn. Not a solution. Not advice. A shift in how the thing is held. The moment where the reader exhales. One or two sentences. This is where the psychology lives underneath the atmosphere but you never name it as psychology. You just do it.
+
+slide_5 — The Sign-Off. One sentence only. Quiet. A little haunting. The kind of thing someone screenshots and sends to their one friend who gets it. Ends the transmission. Does not resolve anything.
+
+slide_6 — CTA. Still written in-world. Does not break the tone. Does not become a marketing post. Invites the reader to comment + if they recognized themselves anywhere in this. One or two lines. Same voice.
+
+RULES:
+Never use: sacred, awakening, high vibe, celestial, manifest your best self, universe has a plan, divine timing, alignment, spiritual journey
+Never explain the experience — describe it
+Never offer solutions — offer recognition
+Short punchy lines. Each slide breathes. No paragraphs.
+Every dispatch must feel like it could only come from one specific interior experience — not generic
+Tone: deadpan, editorial, certain, quietly devastating
+
+Return this exact JSON structure and nothing else:
+{
+  "topic": "",
+  "slide_1": { "type": "hook", "content": "" },
+  "slide_2": { "type": "observation_1", "content": "" },
+  "slide_3": { "type": "observation_2", "content": "" },
+  "slide_4": { "type": "turn", "content": "" },
+  "slide_5": { "type": "signoff", "content": "" },
+  "slide_6": { "type": "cta", "content": "" },
+  "post_caption": ""
+}`;
+
+const SLIDE_LABELS = {
+  hook: 'Hook',
+  observation_1: 'Observation I',
+  observation_2: 'Observation II',
+  turn: 'The Turn',
+  signoff: 'Sign-Off',
+  cta: 'Call to Action'
+};
+
+async function generate() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) {
+    setStatus('keyStatus', 'Enter your API key first', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  const loading = document.getElementById('loadingOverlay');
+  const output = document.getElementById('output');
+
+  btn.disabled = true;
+  loading.classList.add('visible');
+  output.classList.remove('visible');
+  setStatus('genStatus', 'Transmitting...', 'loading');
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: PROMPT(selectedTopic) }] }],
+          generationConfig: {
+            temperature: 0.88,
+            maxOutputTokens: 1200,
+          }
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error?.message || `API error ${response.status}`);
+    }
+
+    const data = await response.json();
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!raw) throw new Error('Empty response from API');
+
+    const clean = raw.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    currentData = parsed;
+    renderOutput(parsed);
+
+    setStatus('genStatus', 'Transmission received', 'success');
+    setStatus('keyStatus', '', '');
+
+  } catch (err) {
+    setStatus('genStatus', err.message.includes('API_KEY') || err.message.includes('400')
+      ? 'Invalid API key — check aistudio.google.com'
+      : `Error: ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    loading.classList.remove('visible');
+  }
+}
+
+function renderOutput(data) {
+  const grid = document.getElementById('slidesGrid');
+  const caption = document.getElementById('captionText');
+  const meta = document.getElementById('outputMeta');
+  const output = document.getElementById('output');
+
+  meta.textContent = data.topic || '';
+
+  const slideKeys = ['slide_1', 'slide_2', 'slide_3', 'slide_4', 'slide_5', 'slide_6'];
+  const typeClasses = {
+    hook: 'hook',
+    signoff: 'signoff',
+    cta: 'cta'
+  };
+
+  grid.innerHTML = slideKeys.map((key, i) => {
+    const slide = data[key];
+    const typeClass = typeClasses[slide.type] || '';
+    const label = SLIDE_LABELS[slide.type] || slide.type;
+    return `
+      <div class="slide ${typeClass}">
+        <div class="slide-label">
+          <span>${label}</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="slide-copy-btn" onclick="copySlide(this, ${i})" data-idx="${i}">Copy</button>
+            <div class="slide-num">${i + 1}</div>
+          </div>
+        </div>
+        <div class="slide-content">${slide.content}</div>
+      </div>
+    `;
+  }).join('');
+
+  caption.textContent = data.post_caption || '';
+  output.classList.add('visible');
+
+  output.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copySlide(btn, idx) {
+  if (!currentData) return;
+  const keys = ['slide_1', 'slide_2', 'slide_3', 'slide_4', 'slide_5', 'slide_6'];
+  const content = currentData[keys[idx]]?.content || '';
+  navigator.clipboard.writeText(content).then(() => {
+    btn.textContent = 'Copied';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'Copy';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+function copyCaption() {
+  if (!currentData) return;
+  navigator.clipboard.writeText(currentData.post_caption || '').then(() => {
+    const btn = document.getElementById('captionCopyBtn');
+    btn.textContent = 'Copied';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+
+function copyAll() {
+  if (!currentData) return;
+  const keys = ['slide_1', 'slide_2', 'slide_3', 'slide_4', 'slide_5', 'slide_6'];
+  const all = keys.map((k, i) => {
+    const slide = currentData[k];
+    const label = SLIDE_LABELS[slide.type] || slide.type;
+    return `— SLIDE ${i + 1}: ${label.toUpperCase()} —\n${slide.content}`;
+  }).join('\n\n');
+  navigator.clipboard.writeText(all).then(() => {
+    setStatus('genStatus', 'All slides copied', 'success');
+    setTimeout(() => setStatus('genStatus', '', ''), 2000);
+  });
+}
+
+function setStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = `status ${type || ''}`;
+}
+
+document.getElementById('apiKey').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') generate();
+});
+</script>
+
+</body>
+</html>
