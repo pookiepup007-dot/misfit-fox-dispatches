@@ -537,8 +537,11 @@ async function generate() {
 
     if (!raw) throw new Error('Empty response from API');
 
-    const clean = raw.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-    const parsed = JSON.parse(clean);
+    let clean = raw.trim();
+    clean = clean.replace(/^```[\w]*\n?/gm, '').replace(/```\s*$/gm, '').trim();
+    const jsonMatch = clean.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('No JSON found in response');
+    const parsed = JSON.parse(jsonMatch[0]);
 
     currentData = parsed;
     renderOutput(parsed);
